@@ -12,8 +12,21 @@ def by_product(reg, value):
     return set(reg.by_product.get(value, ()))
 
 
-def by_destination(reg, value):
+def by_destination_exact(reg, value):
+    """Точный индекс «значение -> множество id»: один dict.get, O(1)."""
     return set(reg.by_destination.get(value, ()))
+
+
+def by_destination(reg, value):
+    """Поиск по подстроке пункта назначения: проход по records с 'in', O(n)."""
+    needle = value.strip()
+    if not needle:
+        return set()
+    return {
+        sid
+        for sid, rec in reg.records.items()
+        if needle in rec["destination"]
+    }
 
 
 def by_status(reg, value):

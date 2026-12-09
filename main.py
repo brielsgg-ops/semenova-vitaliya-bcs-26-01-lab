@@ -130,7 +130,7 @@ def cmd_edit(reg):
 def cmd_search(reg):
     print("Пустой критерий — не учитывать.")
     product = ask("Продукт: ") or None
-    dest = ask("Пункт назначения: ") or None
+    dest = ask("Пункт назначения (подстрока): ") or None
     status = ask("Статус: ") or None
     d_from = ask("Дата с: ") or None
     d_to = ask("Дата по: ") or None
