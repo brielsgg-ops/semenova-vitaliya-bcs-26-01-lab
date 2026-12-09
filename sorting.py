@@ -22,3 +22,18 @@ def sort_by_keys(reg, ids, *keys, reverse=False):
         key=lambda sid: tuple(reg.records[sid][k] for k in key_list),
         reverse=reverse,
     )
+
+
+def binary_search(reg, sorted_ids, key, target):
+    """Точный поиск за O(log n) по списку id, уже отсортированному по key."""
+    lo, hi = 0, len(sorted_ids) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        mid_val = reg.records[sorted_ids[mid]][key]
+        if mid_val == target:
+            return sorted_ids[mid]
+        if mid_val < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return None
