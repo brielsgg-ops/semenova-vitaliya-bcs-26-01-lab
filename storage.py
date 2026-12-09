@@ -16,7 +16,7 @@ class Registry:
         self.load()
 
     # индексы
-    def index_add(self, rec):
+    def _index_add(self, rec):
         for index, field in (
             (self.by_product, "product"),
             (self.by_destination, "destination"),
@@ -24,7 +24,7 @@ class Registry:
         ):
             index.setdefault(rec[field], set()).add(rec["id"])
 
-    def index_remove(self, rec):
+    def _index_remove(self, rec):
         for index, field in (
             (self.by_product, "product"),
             (self.by_destination, "destination"),
@@ -36,12 +36,18 @@ class Registry:
                 if not ids:
                     del index[rec[field]]
 
+    def index_add(self, rec):
+        self._index_add(rec)
+
+    def index_remove(self, rec):
+        self._index_remove(rec)
+
     def rebuild_indexes(self):
         self.by_product.clear()
         self.by_destination.clear()
         self.by_status.clear()
         for rec in self.records.values():
-            self.index_add(rec)
+            self._index_add(rec)
 
     # персистентность
     def load(self):
@@ -62,13 +68,25 @@ class Registry:
 
     def add(self, rec):
         self.records[rec["id"]] = rec
-        self.index_add(rec)
+        self._index_add(rec)
         self.save()
+
+    def edit(self, shipment_id, **fields):
+        """Меню 9. Снятие старых индексов -> обновление полей -> добавление новых -> save."""
+        rec = self.records.get(shipment_id)
+        if rec is None or not fields:
+            return rec is not None
+        self._index_remove(rec)
+        for k, v in fields.items():
+            rec[k] = v
+        self._index_add(rec)
+        self.save()
+        return True
 
     def delete(self, shipment_id):
         rec = self.records.pop(shipment_id, None)
         if rec is not None:
-            self.index_remove(rec)
+            self._index_remove(rec)
             self.save()
         return rec is not None
 

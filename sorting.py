@@ -10,12 +10,15 @@ def sort_ids(reg, ids, key="date", reverse=False):
 
 
 def sort_by_keys(reg, ids, *keys, reverse=False):
-    """Сортировка по нескольким полям: ключ — кортеж значений."""
+    """Сортировка по нескольким полям: ключ — кортеж значений с тай-брейком по id."""
     for k in keys:
         if k not in KEYS:
             raise ValueError(f"неизвестный ключ сортировки: {k!r}")
+    key_list = list(keys)
+    if "id" not in key_list:
+        key_list.append("id")
     return sorted(
         ids,
-        key=lambda sid: tuple(reg.records[sid][k] for k in keys),
+        key=lambda sid: tuple(reg.records[sid][k] for k in key_list),
         reverse=reverse,
     )

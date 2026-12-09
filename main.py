@@ -5,7 +5,7 @@ import argparse
 from models import make_shipment, add_reference, DICTS, PRODUCTS, STATUSES, TRANSPORT
 from storage import Registry
 from search import multi
-from sorting import sort_ids, sort_by_keys
+from sorting import sort_by_keys
 from report import table, summary
 
 
@@ -53,7 +53,7 @@ def cmd_delete(reg):
 
 
 def cmd_list_all(reg):
-    ids = sort_ids(reg, reg.all_ids(), "date")
+    ids = sort_by_keys(reg, reg.all_ids(), "date")
     print(table(reg, ids) if ids else "реестр пуст")
     print(f"записей: {len(ids)}")
 
@@ -88,6 +88,45 @@ def cmd_remove_ref(reg):
     print("удалено" if ok else f"отказ: {reason}")
 
 
+def cmd_edit(reg):
+    """Команда 9: редактирование записи с обновлением индексов."""
+    try:
+        sid = int(ask("ID записи: "))
+    except ValueError:
+        print("ID — целое число")
+        return
+    rec = reg.get(sid)
+    if rec is None:
+        print("запись не найдена")
+        return
+    date_val = ask(f"Дата [{rec['date']}]: ") or rec["date"]
+    product_val = ask(f"Продукт [{rec['product']}]: ") or rec["product"]
+    vol_raw = ask(f"Объём [{rec['volume']}]: ")
+    try:
+        volume_val = float(vol_raw) if vol_raw else float(rec["volume"])
+    except ValueError:
+        print("объём должен быть числом")
+        return
+    dest_val = ask(f"Пункт назначения [{rec['destination']}]: ") or rec["destination"]
+    transport_val = ask(f"Транспорт [{rec['transport']}]: ") or rec["transport"]
+    status_val = ask(f"Статус [{rec['status']}]: ") or rec["status"]
+    try:
+        new_rec = make_shipment(
+            sid,
+            date_val,
+            product_val,
+            volume_val,
+            dest_val,
+            transport_val,
+            status_val,
+        )
+    except (ValueError, KeyError) as exc:
+        print(f"ошибка: {exc}")
+        return
+    reg.edit(sid, **{k: v for k, v in new_rec.items() if k != "id"})
+    print("запись обновлена")
+
+
 def cmd_search(reg):
     print("Пустой критерий — не учитывать.")
     product = ask("Продукт: ") or None
@@ -111,7 +150,7 @@ def cmd_search(reg):
         volume_lo=vol_lo,
         volume_hi=vol_hi,
     )
-    ids = sort_ids(reg, ids, "date")
+    ids = sort_by_keys(reg, ids, "date")
     print(table(reg, ids) if ids else "ничего не найдено")
     print(f"записей: {len(ids)}")
 
@@ -173,6 +212,7 @@ def main():
         "6": ("Сводка", cmd_summary),
         "7": ("Пополнить справочник (products/statuses/transports)", cmd_add_ref),
         "8": ("Удалить из справочника (products/statuses/transports)", cmd_remove_ref),
+        "9": ("Редактировать запись по ID", cmd_edit),
         "0": ("Выход", None),
     }
     while True:
