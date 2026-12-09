@@ -6,7 +6,7 @@ from models import make_shipment, add_reference, DICTS, PRODUCTS, STATUSES, TRAN
 from storage import Registry
 from search import multi
 from sorting import sort_by_keys
-from report import table, summary
+from report import table, summary, export_summary
 
 
 def seed(reg):
@@ -191,6 +191,18 @@ def cmd_summary(reg):
     )
 
 
+def cmd_export(reg):
+    """Команда 0: экспорт сводки в summary.json."""
+    ids = reg.all_ids()
+    if not ids:
+        print("реестр пуст — экспорт отклонён")
+        return
+    if export_summary(reg, ids):
+        print("сводка записана в summary.json")
+    else:
+        print("не удалось записать сводку")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument(
@@ -213,14 +225,15 @@ def main():
         "7": ("Пополнить справочник (products/statuses/transports)", cmd_add_ref),
         "8": ("Удалить из справочника (products/statuses/transports)", cmd_remove_ref),
         "9": ("Редактировать запись по ID", cmd_edit),
-        "0": ("Выход", None),
+        "0": ("Экспорт сводки (summary.json)", cmd_export),
+        "q": ("Выход", None),
     }
     while True:
         print()
         for k, (label, _) in menu.items():
             print(f"  {k}. {label}")
         choice = input("\\> ").strip()
-        if choice == "0":
+        if choice == "q":
             break
         _, fn = menu.get(choice, (None, None))
         if fn is None:
