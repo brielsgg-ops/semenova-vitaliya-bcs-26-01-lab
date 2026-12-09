@@ -73,6 +73,21 @@ def cmd_add_ref(reg):
     print("добавлено" if added else "уже есть")
 
 
+def cmd_remove_ref(reg):
+    """Команда 8: удаление значения из справочника при отсутствии ссылок."""
+    name = ask("Справочник (products/statuses/transports): ")
+    if name not in DICTS:
+        print("нет такого справочника")
+        return
+    value = ask("Значение: ")
+    try:
+        ok, reason = reg.remove_reference(name, value)
+    except KeyError as exc:
+        print(f"ошибка: {exc}")
+        return
+    print("удалено" if ok else f"отказ: {reason}")
+
+
 def cmd_search(reg):
     print("Пустой критерий — не учитывать.")
     product = ask("Продукт: ") or None
@@ -157,6 +172,7 @@ def main():
         "5": ("Сортировка", cmd_sort),
         "6": ("Сводка", cmd_summary),
         "7": ("Пополнить справочник (products/statuses/transports)", cmd_add_ref),
+        "8": ("Удалить из справочника (products/statuses/transports)", cmd_remove_ref),
         "0": ("Выход", None),
     }
     while True:

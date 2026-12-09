@@ -1,7 +1,7 @@
 """Поля записи отгрузки и справочники, загружаемые из dicts.json.
 
 Справочники — обычные словари-множества в памяти (DICTS), но живут в данных,
-а не в коде: пополнение через add_reference() пишет на диск и сразу меняет
+а не в коде: пополнение и удаление на лету пишут dicts.json и сразу меняют
 проверку в make_shipment, перезапуск не нужен.
 """
 
@@ -43,6 +43,16 @@ TRANSPORT = DICTS["transports"]
 DATE_FMT = "%Y-%m-%d"
 
 
+def _save_dicts():
+    with open(DICT_PATH, "w", encoding="utf-8") as fh:
+        json.dump(
+            {k: sorted(v) for k, v in DICTS.items()},
+            fh,
+            ensure_ascii=False,
+            indent=2,
+        )
+
+
 def add_reference(name, value):
     """Пополнение справочника: значение в множество + сохранение на диск.
 
@@ -53,13 +63,21 @@ def add_reference(name, value):
     if value in DICTS[name]:
         return False
     DICTS[name].add(value)
-    with open(DICT_PATH, "w", encoding="utf-8") as fh:
-        json.dump(
-            {k: sorted(v) for k, v in DICTS.items()},
-            fh,
-            ensure_ascii=False,
-            indent=2,
-        )
+    _save_dicts()
+    return True
+
+
+def remove_reference(name, value):
+    """Удаление значения из справочника DICTS и сохранение на диск.
+
+    Ссылки в записях и индексах не трогает — это ответственность слоя Registry.
+    """
+    if name not in DICTS:
+        raise KeyError(f"нет такого справочника: {name!r}")
+    if value not in DICTS[name]:
+        return False
+    DICTS[name].discard(value)
+    _save_dicts()
     return True
 
 
@@ -81,4 +99,4 @@ def make_shipment(shipment_id, date, product, volume, destination, transport, st
         "destination": destination.strip(),
         "transport": transport,
         "status": status,
-    }       
+    }

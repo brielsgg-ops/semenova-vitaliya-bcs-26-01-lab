@@ -3,6 +3,8 @@
 import json
 import os
 
+from models import DICTS, remove_reference as remove_dict_reference
+
 
 class Registry:
     def __init__(self, path="shipments.json"):
@@ -75,3 +77,25 @@ class Registry:
 
     def all_ids(self):
         return set(self.records)
+
+    def remove_reference(self, name, value):
+        """Меню 8. Сначала проверяет ссылки, при отсутствии удаляет из справочника."""
+        if name not in DICTS:
+            raise KeyError(f"нет такого справочника: {name!r}")
+        used = []
+        if name == "products":
+            ids = self.by_product.get(value, set())
+            if ids:
+                used.append(f"by_product: {len(ids)} записей")
+        elif name == "statuses":
+            ids = self.by_status.get(value, set())
+            if ids:
+                used.append(f"by_status: {len(ids)} записей")
+        elif name == "transports":
+            count = sum(1 for r in self.records.values() if r["transport"] == value)
+            if count:
+                used.append(f"records: {count} записей (индекса нет)")
+        if used:
+            return False, "значение используется: " + "; ".join(used)
+        ok = remove_dict_reference(name, value)
+        return ok, "" if ok else "значения нет в справочнике"
